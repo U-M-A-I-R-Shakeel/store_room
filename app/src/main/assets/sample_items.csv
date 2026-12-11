@@ -1,0 +1,61 @@
+code,name,category,unit,expected_quantity
+STA-001,A4 copy paper 80 gsm,Stationery,ream,27
+STA-002,Exercise book 80 pages,Stationery,pcs,260
+STA-003,Exercise book 120 pages,Stationery,pcs,360
+STA-004,Exercise book 200 pages,Stationery,pcs,360
+STA-005,Ballpoint pen blue (box of 50),Stationery,box,7
+STA-006,Ballpoint pen black (box of 50),Stationery,box,11
+STA-007,Ballpoint pen red (box of 50),Stationery,box,17
+STA-008,HB pencil (box of 12),Stationery,box,35
+STA-009,Eraser,Stationery,pcs,200
+STA-010,Ruler 30 cm,Stationery,pcs,100
+STA-011,Glue stick 40 g,Stationery,pcs,140
+STA-012,Staples 24/6 (box of 1000),Stationery,box,28
+STA-013,Whiteboard marker black,Stationery,pcs,80
+STA-014,Whiteboard marker blue,Stationery,pcs,100
+STA-015,Whiteboard marker red,Stationery,pcs,80
+STA-016,White chalk (box of 100),Stationery,box,20
+STA-017,Chart paper,Stationery,sheet,50
+LAB-001,Beaker 100 ml,Science lab,pcs,29
+LAB-002,Beaker 250 ml,Science lab,pcs,12
+LAB-003,Beaker 500 ml,Science lab,pcs,13
+LAB-004,Test tube 15 x 150 mm,Science lab,pcs,120
+LAB-005,Bunsen burner,Science lab,pcs,8
+LAB-006,Safety goggles,Science lab,pcs,34
+LAB-007,Litmus paper red (pack of 100),Science lab,pack,3
+LAB-008,Litmus paper blue (pack of 100),Science lab,pack,13
+LAB-009,Thermometer -10 to 110 C,Science lab,pcs,25
+LAB-010,Petri dish 90 mm,Science lab,pcs,60
+LAB-011,Measuring cylinder 100 ml,Science lab,pcs,16
+SPO-001,Football size 4,Sports,pcs,10
+SPO-002,Football size 5,Sports,pcs,8
+SPO-003,Cricket bat,Sports,pcs,9
+SPO-004,Cricket ball,Sports,pcs,17
+SPO-005,Netball,Sports,pcs,10
+SPO-006,Skipping rope,Sports,pcs,33
+SPO-007,Training cone,Sports,pcs,52
+SPO-008,Badminton shuttlecock (tube of 12),Sports,tube,7
+SPO-009,Whistle,Sports,pcs,10
+CLN-001,Floor cleaner 5 L,Cleaning,bottle,6
+CLN-002,Liquid hand soap 500 ml,Cleaning,bottle,45
+CLN-003,Toilet paper,Cleaning,roll,380
+CLN-004,Bin bags (roll of 50),Cleaning,roll,19
+CLN-005,Mop head,Cleaning,pcs,14
+CLN-006,Broom,Cleaning,pcs,12
+CLN-007,Dusters (pack of 10),Cleaning,pack,9
+ITC-001,USB flash drive 32 GB,IT and AV,pcs,25
+ITC-002,HDMI cable 3 m,IT and AV,pcs,15
+ITC-003,USB keyboard,IT and AV,pcs,14
+ITC-004,USB mouse,IT and AV,pcs,5
+ITC-005,Printer toner cartridge black,IT and AV,pcs,7
+ITC-006,AA battery (pack of 4),IT and AV,pack,21
+ITC-007,Extension lead 4-way,IT and AV,pcs,10
+MED-001,First aid kit,First aid,pcs,9
+MED-002,Adhesive plasters (box of 100),First aid,box,4
+MED-003,Crepe bandage 7.5 cm,First aid,roll,22
+MED-004,Disposable gloves (box of 100),First aid,box,12
+MED-005,Antiseptic wipes (pack of 50),First aid,pack,20
+ART-001,Poster paint 500 ml red,Art,bottle,4
+ART-002,Poster paint 500 ml blue,Art,bottle,9
+ART-003,Poster paint 500 ml yellow,Art,bottle,11
+ART-004,Wax crayons (box of 24),Art,box,35
