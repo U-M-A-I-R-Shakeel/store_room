@@ -1,5 +1,6 @@
 package com.umair.storeroom.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.mlkit.vision.MlKitAnalyzer
@@ -36,8 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -46,7 +45,8 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 
 /**
- * Full-screen camera view that reads barcodes until the caller closes it.
+ * Full-screen camera view that reads barcodes until the caller closes it
+ * (Cancel or the back gesture).
  *
  * Every barcode read is passed to [onBarcode] (null when the barcode was
  * seen but had no readable value). The caller decides whether it is a valid
@@ -54,7 +54,7 @@ import com.google.mlkit.vision.barcode.common.Barcode
  * without leaving the camera.
  */
 @Composable
-fun ScannerDialog(
+fun ScannerOverlay(
     message: String?,
     onBarcode: (String?) -> Unit,
     onCameraFailed: () -> Unit,
@@ -62,51 +62,49 @@ fun ScannerDialog(
 ) {
     var torchOn by remember { mutableStateOf(false) }
     var hasTorch by remember { mutableStateOf(false) }
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            CameraBarcodeReader(
-                torchOn = torchOn,
-                onBarcode = onBarcode,
-                onReady = { hasTorch = it },
-                onCameraFailed = onCameraFailed,
-                modifier = Modifier.fillMaxSize(),
-            )
-            // Aiming frame: a wide box suits the 1D barcodes on shelf labels.
-            Box(
-                Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth(0.8f)
-                    .height(160.dp)
-                    .border(3.dp, Color.White, RoundedCornerShape(12.dp)),
-            )
-            Column(
-                Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+    // Drawn as a full-screen layer over the count screen (not a dialog), so
+    // the buttons keep clear of the status and navigation bars.
+    BackHandler(onBack = onClose)
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        CameraBarcodeReader(
+            torchOn = torchOn,
+            onBarcode = onBarcode,
+            onReady = { hasTorch = it },
+            onCameraFailed = onCameraFailed,
+            modifier = Modifier.fillMaxSize(),
+        )
+        // Aiming frame: a wide box suits the 1D barcodes on shelf labels.
+        Box(
+            Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth(0.8f)
+                .height(160.dp)
+                .border(3.dp, Color.White, RoundedCornerShape(12.dp)),
+        )
+        Column(
+            Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (message == null) MaterialTheme.colorScheme.surface
+                else MaterialTheme.colorScheme.errorContainer,
             ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (message == null) MaterialTheme.colorScheme.surface
-                    else MaterialTheme.colorScheme.errorContainer,
-                ) {
-                    Text(
-                        message ?: "Point the camera at the barcode on the shelf label.",
-                        Modifier.fillMaxWidth().padding(16.dp),
-                        color = if (message == null) MaterialTheme.colorScheme.onSurface
-                        else MaterialTheme.colorScheme.onErrorContainer,
-                    )
+                Text(
+                    message ?: "Point the camera at the barcode on the shelf label.",
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    color = if (message == null) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (hasTorch) {
+                    OutlinedButton(
+                        onClick = { torchOn = !torchOn },
+                        modifier = Modifier.weight(1f),
+                    ) { Text(if (torchOn) "Light off" else "Light on", color = Color.White) }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (hasTorch) {
-                        OutlinedButton(
-                            onClick = { torchOn = !torchOn },
-                            modifier = Modifier.weight(1f),
-                        ) { Text(if (torchOn) "Light off" else "Light on", color = Color.White) }
-                    }
-                    Button(onClick = onClose, modifier = Modifier.weight(1f)) { Text("Cancel") }
-                }
+                Button(onClick = onClose, modifier = Modifier.weight(1f)) { Text("Cancel") }
             }
         }
     }

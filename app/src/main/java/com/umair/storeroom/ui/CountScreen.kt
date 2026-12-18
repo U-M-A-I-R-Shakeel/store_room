@@ -184,7 +184,7 @@ fun CountScreen(state: CountUiState, vm: CountViewModel, snackbar: SnackbarHostS
         )
     }
     if (state.scannerOpen) {
-        ScannerDialog(
+        ScannerOverlay(
             message = state.scanMessage,
             onBarcode = { vm.onScanned(it) },
             onCameraFailed = vm::onScannerFailed,

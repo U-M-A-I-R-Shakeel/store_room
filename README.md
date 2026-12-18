@@ -19,18 +19,40 @@ An Android app for counting stock in the Bright Future School store room. It wor
 
 Decisions are recorded in [ADR 0001](docs/adr/0001-local-first-schema.md) (local-first schema) and [ADR 0002](docs/adr/0002-barcode-scanning.md) (barcode scanning with CameraX and ML Kit).
 
-## Shelf labels
+## Camera permission
 
-Each shelf label carries the item code (like `STA-001`) as a Code 128 barcode or a QR code. Any free barcode generator can make them for testing.
+The app asks for one permission, `CAMERA`, and only uses it to read barcodes. No photos are taken or saved. The camera is optional (`android.hardware.camera.any` is not required), so the app also installs on phones without one.
 
-## Sample data
+- The first time the keeper taps **Scan barcode**, Android asks for permission.
+- If they refuse, the app says scanning needs the camera and that they can still use **Pick item**.
+- The next tap explains why the camera is needed before Android asks again.
+- If they choose "Don't allow" for good, the app says the camera is turned off and shows an **Open settings** button.
+- On a phone without a camera, the app points the keeper to **Pick item**.
 
-```sh
-python3 tools/generate_sample_items.py            # rewrites app/src/main/assets/sample_items.csv
-python3 tools/generate_sample_items.py --seed 7   # same items, different quantities
-```
+## Testing scanning
 
-The script needs only Python 3, nothing else. A given seed always produces the same file, and the committed CSV comes from the default seed (2026).
+Each shelf label carries the item code (like `STA-001`) as a Code 128 barcode or a QR code. Sample labels are in [`docs/sample-labels/`](docs/sample-labels/). Use [`sheet.png`](docs/sample-labels/sheet.png) to show them all at once.
+
+| Label | What should happen |
+|---|---|
+| `STA-001.png`, `SPO-003.png` (Code 128) | The item is chosen and the scanner closes |
+| `LAB-005-qr.png` (QR) | The item is chosen and the scanner closes |
+| `unknown-STA-999.png` | "No item has the code STA-999…" and the camera stays open |
+| `not-a-label-ean13.png` | "…isn't a store room label…" and the camera stays open |
+
+To make new labels, run `java -Djava.awt.headless=true -cp core-3.5.3.jar tools/MakeLabels.java`, where `core-3.5.3.jar` is [ZXing](https://repo1.maven.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar).
+
+**On a phone:** install the app (`./gradlew installDebug`), open `sheet.png` on your computer screen or print it, start a count, tap **Scan barcode** and point the phone at a label.
+
+**On an emulator:** the emulator has no real labels to look at, so you give its virtual camera a picture.
+1. In Android Studio, open **Device Manager**, edit the virtual device, and set **Back camera** to **VirtualScene**. Or start it with `emulator -avd <name> -camera-back virtualscene`.
+2. Put a label on the virtual room's wall: open the emulator's **Extended controls** (`…`), go to **Camera**, and add a label image as the wall image. Or run `adb emu virtualscene-image wall /full/path/to/docs/sample-labels/STA-001.png`.
+3. Start a count in the app and tap **Scan barcode**.
+4. In the emulator window, hold **Option** (Mac) or **Alt** (Windows/Linux) and use **W A S D** and the mouse to walk the camera to the wall until the label is inside the frame.
+
+You can also start the emulator with `-camera-back webcam0` to use your computer's webcam and hold a label up to it.
+
+**Automated checks:** `./gradlew connectedDebugAndroidTest` runs two on-device tests. One feeds generated label images through the same ML Kit scanner the camera uses. The other checks that a scanned label is saved and is still in the database after it is closed and reopened.
 
 ## Build and run
 
@@ -38,7 +60,7 @@ You need JDK 17 and the Android SDK (compile SDK 36).
 
 ```sh
 ./gradlew testDebugUnitTest          # run the tests on the computer
-./gradlew connectedDebugAndroidTest  # run the scanner test on a connected phone or emulator
+./gradlew connectedDebugAndroidTest  # run the scanner tests on a connected phone or emulator
 ./gradlew installDebug               # install on a connected phone or emulator
 ```
 
@@ -55,5 +77,6 @@ app/src/main/java/com/umair/storeroom/
 app/src/main/assets/        sample_items.csv (generated)
 app/schemas/                exported Room schema, one JSON file per version
 docs/adr/                   architecture decision records
-tools/                      sample data generator
+docs/sample-labels/         sample shelf labels for testing the scanner
+tools/                      sample data and label generators
 ```
