@@ -51,3 +51,12 @@ data class CountDifference(
 ) {
     val difference: Int get() = counted - expected
 }
+
+/** One item already counted in a session, as the count screen lists it. */
+data class CountedItem(
+    val code: String,
+    val name: String,
+    val unit: String,
+    val counted: Int,
+    val countedAt: Long,
+)

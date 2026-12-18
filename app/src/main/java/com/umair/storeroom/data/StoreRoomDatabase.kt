@@ -17,15 +17,8 @@ abstract class StoreRoomDatabase : RoomDatabase() {
     companion object {
         const val FILE_NAME = "storeroom.db"
 
-        @Volatile private var instance: StoreRoomDatabase? = null
-
-        fun get(context: Context): StoreRoomDatabase =
-            instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    StoreRoomDatabase::class.java,
-                    FILE_NAME,
-                ).build().also { instance = it }
-            }
+        /** Opens the database file. Call once per process: [com.umair.storeroom.StoreRoomApp] holds the instance. */
+        fun open(context: Context): StoreRoomDatabase =
+            Room.databaseBuilder(context.applicationContext, StoreRoomDatabase::class.java, FILE_NAME).build()
     }
 }

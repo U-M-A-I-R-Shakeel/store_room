@@ -17,6 +17,10 @@ interface CountDao {
     @Query("SELECT * FROM count_sessions WHERE finished_at IS NULL ORDER BY started_at DESC LIMIT 1")
     suspend fun openSession(): CountSession?
 
+    /** The session being counted, if any. The app reopens it after being killed. */
+    @Query("SELECT * FROM count_sessions WHERE finished_at IS NULL ORDER BY started_at DESC LIMIT 1")
+    fun observeOpenSession(): Flow<CountSession?>
+
     /** Returns 1 if the session was open and is now finished, otherwise 0. */
     @Query("UPDATE count_sessions SET finished_at = :at WHERE id = :id AND finished_at IS NULL")
     suspend fun finishSession(id: String, at: Long): Int
@@ -29,6 +33,17 @@ interface CountDao {
 
     @Query("SELECT * FROM count_lines WHERE session_id = :sessionId ORDER BY item_code")
     fun observeLines(sessionId: String): Flow<List<CountLine>>
+
+    /** What has been counted so far, most recent first, without expected quantities. */
+    @Query(
+        """
+        SELECT i.code, i.name, i.unit, l.counted_quantity AS counted, l.counted_at AS countedAt
+        FROM count_lines l JOIN items i ON i.code = l.item_code
+        WHERE l.session_id = :sessionId
+        ORDER BY l.counted_at DESC, i.code
+        """,
+    )
+    fun observeCounted(sessionId: String): Flow<List<CountedItem>>
 
     @Query(
         """
