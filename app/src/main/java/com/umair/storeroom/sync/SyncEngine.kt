@@ -27,7 +27,13 @@ class SyncEngine(
 ) {
     enum class Result { DONE, RETRY }
 
-    suspend fun syncPending(): Result {
+    suspend fun syncPending(): Result = try {
+        sendPending()
+    } finally {
+        db.sync().trimLog(LOG_LIMIT)
+    }
+
+    private suspend fun sendPending(): Result {
         var retry = false
         for (entry in db.sync().pending()) {
             val upload = entry.toUpload()
@@ -131,6 +137,11 @@ class SyncEngine(
                 message = message,
             ),
         )
+
+    companion object {
+        /** How many sync attempts the log keeps. */
+        const val LOG_LIMIT = 1_000
+    }
 
     private fun SyncQueueEntry.toUpload() = CountUpload(
         lineId = lineId,

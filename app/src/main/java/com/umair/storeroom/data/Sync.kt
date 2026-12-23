@@ -166,6 +166,10 @@ interface SyncDao {
     @Insert
     suspend fun log(entry: SyncLogEntry)
 
+    /** Keeps only the newest [keep] log entries, so the log can't grow forever. */
+    @Query("DELETE FROM sync_log WHERE id NOT IN (SELECT id FROM sync_log ORDER BY id DESC LIMIT :keep)")
+    suspend fun trimLog(keep: Int): Int
+
     @Query("SELECT * FROM sync_log ORDER BY at DESC, id DESC LIMIT :limit")
     fun observeLog(limit: Int = 200): Flow<List<SyncLogEntry>>
 }

@@ -27,7 +27,7 @@ There is no real server yet, so a small mock (`tools/mock_server.py`) stands in 
 
    The decision is queued like a count, so it can be made offline. The counted quantity itself is never changed by a conflict: it is what the keeper saw on the shelf.
 
-5. **Every attempt is logged** in `sync_log`: when, which line, the outcome (synced, settled, conflict, no connection, server error, refused), the HTTP status and a plain message. The sync screen shows the newest 200 entries.
+5. **Every attempt is logged** in `sync_log`: when, which line, the outcome (synced, settled, conflict, no connection, server error, refused), the HTTP status and a plain message. The sync screen shows the newest 200 entries. The log keeps the newest 1,000 entries; older ones are removed after each sync run.
 
 6. **Plain HttpURLConnection and org.json**, both built into Android, so sync adds only WorkManager as a dependency.
 
@@ -42,5 +42,4 @@ There is no real server yet, so a small mock (`tools/mock_server.py`) stands in 
 
 - Database version 2 adds `sync_queue` and `sync_log`. The migration also queues counts saved before the update, so they are sent too.
 - A conflict blocks only its own line. Other lines keep syncing.
-- The log grows without limit. Trimming it (for example, keeping 30 days) is left for later.
 - The mock server uses plain HTTP, so debug builds allow cleartext. A real server must use HTTPS.

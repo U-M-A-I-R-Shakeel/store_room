@@ -225,6 +225,24 @@ class SyncEngineTest {
     }
 
     @Test
+    fun `the log keeps only the newest entries`() = runTest {
+        repeat(SyncEngine.LOG_LIMIT + 5) {
+            db.sync().log(
+                com.umair.storeroom.data.SyncLogEntry(
+                    at = it.toLong() - 10_000, sessionId = session, itemCode = "OLD-$it",
+                    outcome = SyncOutcome.NETWORK_ERROR, message = "old",
+                ),
+            )
+        }
+        counts.record(session, "ART-001", 3)
+        engine.syncPending()
+        val kept = db.sync().observeLog(limit = 5_000).first()
+        assertEquals(SyncEngine.LOG_LIMIT, kept.size)
+        assertEquals("the newest attempt is kept", SyncOutcome.SYNCED, kept.first().outcome)
+        assertTrue("the oldest are gone", kept.none { it.itemCode == "OLD-0" })
+    }
+
+    @Test
     fun `deleting a session removes its queued lines`() = runTest {
         counts.record(session, "ART-001", 3)
         db.counts().deleteSession(session)
