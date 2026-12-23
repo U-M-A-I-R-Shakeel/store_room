@@ -56,7 +56,15 @@ import com.umair.storeroom.count.CountViewModel
 /** Shown while a count is open: choose an item, type how many, save. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CountScreen(state: CountUiState, vm: CountViewModel, snackbar: SnackbarHostState) {
+fun CountScreen(
+    state: CountUiState,
+    vm: CountViewModel,
+    snackbar: SnackbarHostState,
+    syncLabel: String = "Sync",
+    conflicts: Int = 0,
+    onOpenSync: () -> Unit = {},
+    onOpenConflicts: () -> Unit = {},
+) {
     val session = state.session ?: return
     var picking by rememberSaveable { mutableStateOf(false) }
     var confirmFinish by rememberSaveable { mutableStateOf(false) }
@@ -79,7 +87,10 @@ fun CountScreen(state: CountUiState, vm: CountViewModel, snackbar: SnackbarHostS
                         )
                     }
                 },
-                actions = { TextButton(onClick = { confirmFinish = true }) { Text("Finish") } },
+                actions = {
+                    TextButton(onClick = onOpenSync) { Text(syncLabel) }
+                    TextButton(onClick = { confirmFinish = true }) { Text("Finish") }
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -88,6 +99,7 @@ fun CountScreen(state: CountUiState, vm: CountViewModel, snackbar: SnackbarHostS
             Modifier.fillMaxSize().padding(padding),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
+            item { ConflictBanner(conflicts, onOpenConflicts) }
             item {
                 Card(Modifier.fillMaxWidth().padding(16.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -160,7 +172,8 @@ fun CountScreen(state: CountUiState, vm: CountViewModel, snackbar: SnackbarHostS
                     Column(Modifier.weight(1f)) {
                         Text(line.name, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            line.code,
+                            listOf(line.code, syncStatusText(line.syncStatus)).filter { it.isNotEmpty() }
+                                .joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

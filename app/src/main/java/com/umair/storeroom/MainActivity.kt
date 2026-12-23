@@ -13,12 +13,19 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.umair.storeroom.count.CountViewModel
+import com.umair.storeroom.sync.SyncViewModel
+import com.umair.storeroom.ui.ConflictScreen
 import com.umair.storeroom.ui.CountScreen
+import com.umair.storeroom.ui.SyncScreen
+import com.umair.storeroom.ui.syncLabel
 import com.umair.storeroom.ui.HomeScreen
 
 /**
@@ -28,6 +35,9 @@ import com.umair.storeroom.ui.HomeScreen
  */
 class MainActivity : ComponentActivity() {
     private val vm: CountViewModel by viewModels { CountViewModel.Factory }
+    private val syncVm: SyncViewModel by viewModels { SyncViewModel.Factory }
+
+    private enum class Screen { MAIN, SYNC, CONFLICTS }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,7 +46,10 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
                     val state by vm.state.collectAsStateWithLifecycle()
+                    val sync by syncVm.state.collectAsStateWithLifecycle()
+                    var screen by rememberSaveable { mutableStateOf(Screen.MAIN) }
                     val snackbar = remember { SnackbarHostState() }
+                    val label = syncLabel(sync.online, sync.counts)
                     LaunchedEffect(state.snackbar) {
                         state.snackbar?.let {
                             vm.snackbarShown()
@@ -47,14 +60,37 @@ class MainActivity : ComponentActivity() {
                         state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
                             CircularProgressIndicator()
                         }
+                        screen == Screen.SYNC -> SyncScreen(
+                            state = sync,
+                            onBack = { screen = Screen.MAIN },
+                            onSyncNow = syncVm::syncNow,
+                            onOpenConflicts = { screen = Screen.CONFLICTS },
+                        )
+                        screen == Screen.CONFLICTS -> ConflictScreen(
+                            conflicts = sync.conflicts,
+                            onBack = { screen = Screen.MAIN },
+                            onChoose = syncVm::choose,
+                        )
                         state.session == null -> HomeScreen(
                             items = state.items,
                             startError = state.startError,
                             snackbar = snackbar,
                             onStart = vm::startSession,
                             onStartDialogClosed = vm::clearStartError,
+                            syncLabel = label,
+                            conflicts = sync.counts.conflicts,
+                            onOpenSync = { screen = Screen.SYNC },
+                            onOpenConflicts = { screen = Screen.CONFLICTS },
                         )
-                        else -> CountScreen(state, vm, snackbar)
+                        else -> CountScreen(
+                            state = state,
+                            vm = vm,
+                            snackbar = snackbar,
+                            syncLabel = label,
+                            conflicts = sync.counts.conflicts,
+                            onOpenSync = { screen = Screen.SYNC },
+                            onOpenConflicts = { screen = Screen.CONFLICTS },
+                        )
                     }
                 }
             }

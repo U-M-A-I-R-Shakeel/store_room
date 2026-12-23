@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Debug builds only: the local mock sync server speaks plain HTTP.
+         A real server would use HTTPS and release builds would not need this. -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>

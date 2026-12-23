@@ -43,16 +43,26 @@ fun HomeScreen(
     snackbar: SnackbarHostState,
     onStart: (countedBy: String) -> Unit,
     onStartDialogClosed: () -> Unit,
+    syncLabel: String = "Sync",
+    conflicts: Int = 0,
+    onOpenSync: () -> Unit = {},
+    onOpenConflicts: () -> Unit = {},
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Store room items (${items.size})") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Store room items (${items.size})") },
+                actions = { TextButton(onClick = onOpenSync) { Text(syncLabel) } },
+            )
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { asking = true }) { Text("Start count") }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            item { ConflictBanner(conflicts, onOpenConflicts) }
             items(items, key = { it.code }) { item ->
                 ItemRow(item)
                 HorizontalDivider()

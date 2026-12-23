@@ -3,6 +3,9 @@
 
     <!-- Only for reading shelf-label barcodes. No photos are taken or saved. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Sending count lines to the server, and knowing when the phone is offline. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- The app still works without a camera: items can be picked from a list. -->
     <uses-feature
         android:name="android.hardware.camera.any"

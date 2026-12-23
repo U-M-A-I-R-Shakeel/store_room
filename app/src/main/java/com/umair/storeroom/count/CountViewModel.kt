@@ -62,6 +62,8 @@ class CountViewModel(
     private val saved: SavedStateHandle,
     openSampleItems: () -> InputStream,
     private val counts: StockCounts = StockCounts(db),
+    /** Asks for the saved count to be sent to the server (see SyncScheduler). */
+    private val requestSync: () -> Unit = {},
 ) : ViewModel() {
 
     private data class Feedback(
@@ -198,6 +200,7 @@ class CountViewModel(
             try {
                 val session = db.counts().openSession() ?: return@launch
                 counts.record(session.id, code, result.value)
+                requestSync()
                 val item = db.items().get(code)
                 clearDraft()
                 feedback.update {
@@ -236,7 +239,12 @@ class CountViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as StoreRoomApp
-                CountViewModel(app.database, createSavedStateHandle(), { app.assets.open(SampleItems.ASSET) })
+                CountViewModel(
+                    db = app.database,
+                    saved = createSavedStateHandle(),
+                    openSampleItems = { app.assets.open(SampleItems.ASSET) },
+                    requestSync = app.syncScheduler::requestSync,
+                )
             }
         }
     }

@@ -59,4 +59,6 @@ data class CountedItem(
     val unit: String,
     val counted: Int,
     val countedAt: Long,
+    /** Null only for lines saved before sync existed. */
+    val syncStatus: SyncStatus? = null,
 )

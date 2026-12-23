@@ -11,6 +11,9 @@ interface CountDao {
     @Insert
     suspend fun insertSession(session: CountSession)
 
+    @Query("UPDATE count_lines SET expected_quantity = :expected WHERE session_id = :sessionId AND item_code = :itemCode")
+    suspend fun setLineExpected(sessionId: String, itemCode: String, expected: Int): Int
+
     @Query("SELECT * FROM count_sessions WHERE id = :id")
     suspend fun getSession(id: String): CountSession?
 
@@ -37,8 +40,10 @@ interface CountDao {
     /** What has been counted so far, most recent first, without expected quantities. */
     @Query(
         """
-        SELECT i.code, i.name, i.unit, l.counted_quantity AS counted, l.counted_at AS countedAt
+        SELECT i.code, i.name, i.unit, l.counted_quantity AS counted, l.counted_at AS countedAt,
+               q.status AS syncStatus
         FROM count_lines l JOIN items i ON i.code = l.item_code
+        LEFT JOIN sync_queue q ON q.session_id = l.session_id AND q.item_code = l.item_code
         WHERE l.session_id = :sessionId
         ORDER BY l.counted_at DESC, i.code
         """,

@@ -18,9 +18,17 @@ android {
         versionCode = 1
         versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Where the app sends count lines. 10.0.2.2 is the computer running the
+        // emulator; for a phone, build with -PsyncUrl=http://<computer's IP>:8080
+        val syncUrl = (project.findProperty("syncUrl") as String?) ?: "http://10.0.2.2:8080"
+        buildConfigField("String", "SYNC_BASE_URL", "\"$syncUrl\"")
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -31,6 +39,10 @@ android {
         // Robolectric tests read the real sample_items.csv from assets.
         unitTests.isIncludeAndroidResources = true
     }
+
+    // The migration test reads the exported Room schemas. Robolectric takes
+    // assets from the debug build, so they go there (debug builds only).
+    sourceSets["debug"].assets.srcDir("$projectDir/schemas")
 }
 
 kotlin {
@@ -62,12 +74,18 @@ dependencies {
     implementation(libs.camera.mlkit.vision)
     implementation(libs.mlkit.barcode.scanning)
 
+    // Background sync that waits for a network and retries on failure.
+    implementation(libs.work.runtime.ktx)
+
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.room.testing)
+    testImplementation(libs.work.testing)
+    testImplementation(libs.mockwebserver)
     debugImplementation(libs.compose.ui.test.manifest)
 
     // On-device check that the scanner decodes a printed shelf label.

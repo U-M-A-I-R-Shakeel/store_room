@@ -45,6 +45,21 @@ class StockCounts(
                 countedAt = now(),
             )
             db.counts().saveLine(line)
+            // Queue it for the server in the same transaction, so a saved
+            // count can never be missing from the queue.
+            val queued = db.sync().get(sessionId, itemCode)
+            db.sync().save(
+                SyncQueueEntry(
+                    sessionId = sessionId,
+                    itemCode = itemCode,
+                    countedQuantity = counted,
+                    phoneExpected = item.expectedQuantity,
+                    countedAt = line.countedAt,
+                    countedBy = session.countedBy,
+                    revision = (queued?.revision ?: 0) + 1,
+                    updatedAt = line.countedAt,
+                ),
+            )
             line
         }
     }
