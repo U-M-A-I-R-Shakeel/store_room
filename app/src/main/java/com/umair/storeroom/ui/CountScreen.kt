@@ -64,6 +64,7 @@ fun CountScreen(
     conflicts: Int = 0,
     onOpenSync: () -> Unit = {},
     onOpenConflicts: () -> Unit = {},
+    onOpenReport: () -> Unit = {},
 ) {
     val session = state.session ?: return
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -155,11 +156,17 @@ fun CountScreen(
                 }
             }
             item {
-                Text(
-                    if (state.counted.isEmpty()) "Nothing counted yet." else "Counted so far",
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Text(
+                        if (state.counted.isEmpty()) "Nothing counted yet." else "Counted so far",
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onOpenReport) { Text("Report so far") }
+                }
             }
             items(state.counted, key = { it.code }) { line ->
                 Row(

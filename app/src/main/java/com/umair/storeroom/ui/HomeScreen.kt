@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -47,6 +48,7 @@ fun HomeScreen(
     conflicts: Int = 0,
     onOpenSync: () -> Unit = {},
     onOpenConflicts: () -> Unit = {},
+    onOpenReport: () -> Unit = {},
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
     Scaffold(
@@ -63,6 +65,12 @@ fun HomeScreen(
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             item { ConflictBanner(conflicts, onOpenConflicts) }
+            item {
+                OutlinedButton(
+                    onClick = onOpenReport,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                ) { Text("Count reports") }
+            }
             items(items, key = { it.code }) { item ->
                 ItemRow(item)
                 HorizontalDivider()

@@ -20,9 +20,13 @@ An Android app for counting stock in the Bright Future School store room. It wor
 - **Sync**: every saved count is queued and sent to the server in the background when the phone has a network. While offline, counts wait in the queue, and failed sends are retried.
   - If the server expects a different quantity than the phone, a **Check quantities** screen lets the store keeper choose which number wins.
   - The **Sync** screen shows what is waiting, what needs a decision, and a log of every sync attempt.
-- **Tests**: Robolectric tests for the schema and migration, input checks, the count screen, sync (queue, retries, conflicts) and the HTTP client. On-device tests check the scanner. Python tests cover the mock server.
+- **Count report** (for the head of admin): open **Count reports** on the home screen, or **Report so far** during a count.
+  - A summary at the top: how many items were counted, how many are short, over, matching or not counted, and the items with the largest shortfall.
+  - One row per item with expected, counted and the difference (−3 short, +2 over). Problems are listed first, largest difference first. Filter chips show only short, over, not-counted or matching items.
+  - **Share CSV** saves the report as a CSV file and opens Android's share sheet (email, WhatsApp, Drive, Bluetooth and so on). See [The CSV file](#the-csv-file).
+- **Tests**: Robolectric tests for the schema and migration, input checks, the count screen, sync (queue, retries, conflicts), the HTTP client, and the report (numbers, CSV, sharing, and a 2,000-item list on a 320 dp wide screen). On-device tests check the scanner. Python tests cover the mock server.
 
-Decisions are recorded in [ADR 0001](docs/adr/0001-local-first-schema.md) (local-first schema), [ADR 0002](docs/adr/0002-barcode-scanning.md) (barcode scanning with CameraX and ML Kit) and [ADR 0003](docs/adr/0003-sync-queue-and-conflicts.md) (sync queue and the conflict rule).
+Decisions are recorded in [ADR 0001](docs/adr/0001-local-first-schema.md) (local-first schema), [ADR 0002](docs/adr/0002-barcode-scanning.md) (barcode scanning with CameraX and ML Kit), [ADR 0003](docs/adr/0003-sync-queue-and-conflicts.md) (sync queue and the conflict rule) and [ADR 0004](docs/adr/0004-count-report.md) (the count report and CSV export).
 
 ## Camera permission
 
@@ -111,6 +115,42 @@ Sending the same `line_id` again replaces the earlier copy, so retries are safe.
 4. **Conflict:** STA-001 comes back as a conflict, because the server expects 10 more. A banner appears. Tap **Review** and choose **Keep phone's** or **Use server's** number. The decision is sent and logged.
 5. **Retries:** `curl -X POST localhost:8080/admin/fail-next -d '{"count":2,"status":503}'`, then save a count. The log shows **Server error**, then **Synced** once the retry gets through.
 
+## The CSV file
+
+`stock-count-<date>-<who counted>.csv`, one row per item, in the same order as the screen:
+
+| Column | Example |
+|---|---|
+| `count_started` | `2026-12-24T09:26:24Z` (UTC) |
+| `counted_by` | `Sample keeper` |
+| `item_code`, `item_name`, `category`, `unit` | `STA-001`, `Blue ballpoint pens (box of 50)`, `Stationery`, `box` |
+| `expected` | `20`: the quantity expected when the item was counted |
+| `counted` | `17`, or empty if the item wasn't counted |
+| `difference` | `-3` (counted minus expected), or empty |
+| `status` | `short`, `over`, `match` or `not counted` |
+
+The file is UTF-8 with a byte-order mark and Windows line endings, so Excel opens it with the right characters. Commas and quotes in names are escaped. Text that starts with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet won't run it as a formula.
+
+## Testing the report on a small screen
+
+The Robolectric test `ReportScreenTest` draws a 2,000-item report on a 320×569 dp screen (the size of a cheap 480×854 phone). It checks that the summary and column headings fit, that the list scrolls to the last item while the headings stay at the top, and that only the rows on screen are drawn.
+
+To try it by hand with a long list:
+
+1. Make a small, low-memory emulator, for example a 480×854, 240 dpi device with 1 GB of RAM.
+2. Fill the database with 1,940 extra items and a finished count of 1,500 of them (all generated sample data, codes `LNG-0001` onwards). It adds to what is already there, and does nothing if it has run before. Uninstall the app first for a clean start.
+   ```sh
+   ./gradlew installDebug installDebugAndroidTest
+   adb shell am instrument -w -e seedLongList true \
+       -e class com.umair.storeroom.SeedLongList \
+       com.umair.storeroom.test/androidx.test.runner.AndroidJUnitRunner
+   ```
+3. Open the app, tap **Count reports**. The summary reads **Counted 1500 of 2000 items** and **120 short, 30 over, 1350 matching, 500 not counted**.
+4. Scroll to the bottom, try the filters, and tap **Share CSV**.
+5. To check the file: `adb exec-out run-as com.umair.storeroom cat cache/reports/stock-count-*.csv`
+
+On a 480×854, 2 GB emulator, flinging through all 2,000 rows of a release build had 3% janky frames (median frame 17 ms), measured with `adb shell dumpsys gfxinfo com.umair.storeroom`. Debug builds are much slower, so measure scrolling with a release build.
+
 ## Build and run
 
 You need JDK 17 and the Android SDK (compile SDK 36).
@@ -131,7 +171,8 @@ app/src/main/java/com/umair/storeroom/
   MainActivity.kt           shows the home screen, or the count screen while a count is open
   count/                    input checks, messages and the count screen's view model
   sync/                     sync engine, HTTP client, WorkManager worker, sync view model
-  ui/                       screens: home, count, item picker, barcode scanner, sync, conflicts
+  report/                   report numbers, CSV writer, share intent, report view model
+  ui/                       screens: home, count, item picker, barcode scanner, sync, conflicts, report
   data/                     entities, DAOs, database, sample loader, counting rules
 app/src/main/assets/        sample_items.csv (generated)
 app/schemas/                exported Room schema, one JSON file per version

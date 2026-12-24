@@ -15,13 +15,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.umair.storeroom.count.CountViewModel
+import com.umair.storeroom.report.ReportShare
+import com.umair.storeroom.report.ReportViewModel
 import com.umair.storeroom.sync.SyncViewModel
+import com.umair.storeroom.ui.ReportScreen
+import kotlinx.coroutines.launch
 import com.umair.storeroom.ui.ConflictScreen
 import com.umair.storeroom.ui.CountScreen
 import com.umair.storeroom.ui.SyncScreen
@@ -36,8 +41,9 @@ import com.umair.storeroom.ui.HomeScreen
 class MainActivity : ComponentActivity() {
     private val vm: CountViewModel by viewModels { CountViewModel.Factory }
     private val syncVm: SyncViewModel by viewModels { SyncViewModel.Factory }
+    private val reportVm: ReportViewModel by viewModels { ReportViewModel.Factory }
 
-    private enum class Screen { MAIN, SYNC, CONFLICTS }
+    private enum class Screen { MAIN, SYNC, CONFLICTS, REPORT }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,6 +56,8 @@ class MainActivity : ComponentActivity() {
                     var screen by rememberSaveable { mutableStateOf(Screen.MAIN) }
                     val snackbar = remember { SnackbarHostState() }
                     val label = syncLabel(sync.online, sync.counts)
+                    val scope = rememberCoroutineScope()
+                    var sharing by remember { mutableStateOf(false) }
                     LaunchedEffect(state.snackbar) {
                         state.snackbar?.let {
                             vm.snackbarShown()
@@ -66,6 +74,30 @@ class MainActivity : ComponentActivity() {
                             onSyncNow = syncVm::syncNow,
                             onOpenConflicts = { screen = Screen.CONFLICTS },
                         )
+                        screen == Screen.REPORT -> {
+                            val report by reportVm.state.collectAsStateWithLifecycle()
+                            ReportScreen(
+                                state = report,
+                                onBack = { screen = Screen.MAIN },
+                                onChooseSession = reportVm::chooseSession,
+                                onFilter = reportVm::setFilter,
+                                sharing = sharing,
+                                onShare = {
+                                    val current = report.report ?: return@ReportScreen
+                                    sharing = true
+                                    scope.launch {
+                                        try {
+                                            val file = ReportShare.writeFile(this@MainActivity, current)
+                                            startActivity(ReportShare.shareIntent(this@MainActivity, file))
+                                        } catch (e: Exception) {
+                                            snackbar.showSnackbar("The report couldn't be exported. Try again.")
+                                        } finally {
+                                            sharing = false
+                                        }
+                                    }
+                                },
+                            )
+                        }
                         screen == Screen.CONFLICTS -> ConflictScreen(
                             conflicts = sync.conflicts,
                             onBack = { screen = Screen.MAIN },
@@ -81,6 +113,7 @@ class MainActivity : ComponentActivity() {
                             conflicts = sync.counts.conflicts,
                             onOpenSync = { screen = Screen.SYNC },
                             onOpenConflicts = { screen = Screen.CONFLICTS },
+                            onOpenReport = { screen = Screen.REPORT },
                         )
                         else -> CountScreen(
                             state = state,
@@ -90,6 +123,7 @@ class MainActivity : ComponentActivity() {
                             conflicts = sync.counts.conflicts,
                             onOpenSync = { screen = Screen.SYNC },
                             onOpenConflicts = { screen = Screen.CONFLICTS },
+                            onOpenReport = { screen = Screen.REPORT },
                         )
                     }
                 }

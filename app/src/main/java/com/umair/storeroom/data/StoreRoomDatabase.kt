@@ -17,6 +17,7 @@ abstract class StoreRoomDatabase : RoomDatabase() {
     abstract fun items(): ItemDao
     abstract fun counts(): CountDao
     abstract fun sync(): SyncDao
+    abstract fun reports(): ReportDao
 
     companion object {
         const val FILE_NAME = "storeroom.db"
