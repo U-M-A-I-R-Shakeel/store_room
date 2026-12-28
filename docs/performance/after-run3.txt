@@ -1,0 +1,25 @@
+Device: 480x854 @ 240dpi, 1971 MB RAM, 2 cores, API 36
+Build:  versionName=0.2.0, debuggable: 0
+Compiled as: verify
+  run 1: first frame 1083 ms, fully drawn 1694 ms
+  run 2: first frame 999 ms, fully drawn 1524 ms
+  run 3: first frame 661 ms, fully drawn 1046 ms
+  run 4: first frame 996 ms, fully drawn 1438 ms
+  run 5: first frame 1447 ms, fully drawn 1990 ms
+  run 6: first frame 1142 ms, fully drawn 1744 ms
+  run 7: first frame 971 ms, fully drawn 1512 ms
+  run 8: first frame 1188 ms, fully drawn 1642 ms
+  run 9: first frame 1040 ms, fully drawn 1475 ms
+  run 10: first frame 1061 ms, fully drawn 1646 ms
+Startup (median of 10): first frame 1050 ms, fully drawn 1583 ms
+  run 1: 781 frames, janky 15.24%, p50 31 ms, p90 48 ms
+  run 2: 819 frames, janky 11.23%, p50 31 ms, p90 46 ms
+  run 3: 740 frames, janky 15.41%, p50 32 ms, p90 48 ms
+  run 4: 827 frames, janky 10.64%, p50 29 ms, p90 44 ms
+  run 5: 815 frames, janky 9.33%, p50 28 ms, p90 42 ms
+  run 6: 819 frames, janky 8.06%, p50 27 ms, p90 42 ms
+  run 7: 734 frames, janky 10.22%, p50 28 ms, p90 40 ms
+  run 8: 839 frames, janky 5.96%, p50 28 ms, p90 34 ms
+  run 9: 820 frames, janky 8.17%, p50 28 ms, p90 36 ms
+  run 10: 752 frames, janky 8.78%, p50 29 ms, p90 40 ms
+Scrolling (median of 10): janky 9.33%, p50 28 ms, p90 42 ms

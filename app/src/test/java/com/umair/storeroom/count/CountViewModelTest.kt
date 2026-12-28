@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.room.Room
@@ -12,6 +13,9 @@ import com.umair.storeroom.data.SampleItems
 import com.umair.storeroom.data.StoreRoomDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
@@ -32,6 +36,7 @@ import org.robolectric.RobolectricTestRunner
 class CountViewModelTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val stores = mutableListOf<ViewModelStore>()
+    private val jobs = mutableListOf<Job>()
     private val databases = mutableListOf<StoreRoomDatabase>()
     private lateinit var db: StoreRoomDatabase
     private lateinit var vm: CountViewModel
@@ -48,6 +53,10 @@ class CountViewModelTest {
     @After
     fun tearDown() {
         stores.forEach { it.clear() }
+        // Clearing only starts cancelling the view models' coroutines on another
+        // thread. Wait for them, or one may still touch Dispatchers.Main (or the
+        // database) while it is being reset.
+        runBlocking { withTimeout(5_000) { jobs.joinAll() } }
         databases.forEach { it.close() }
         Dispatchers.resetMain()
     }
@@ -58,6 +67,7 @@ class CountViewModelTest {
             initializer { CountViewModel(db, saved, { context.assets.open(SampleItems.ASSET) }) }
         }
         return ViewModelProvider(store, factory)[CountViewModel::class.java]
+            .also { jobs += it.viewModelScope.coroutineContext.job }
     }
 
     private fun CountViewModel.awaitState(test: (CountUiState) -> Boolean): CountUiState =

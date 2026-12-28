@@ -1,0 +1,6 @@
+== round 1: before
+Startup (median of 4): first frame 868 ms, fully drawn 1382 ms
+Scrolling (median of 4): janky 3.49%, p50 26 ms, p90 34 ms
+== round 1: after
+Startup (median of 4): first frame 789 ms, fully drawn 1248 ms
+Scrolling (median of 4): janky 4.47%, p50 25 ms, p90 32 ms

@@ -2,15 +2,16 @@ package com.umair.storeroom
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +59,9 @@ class MainActivity : ComponentActivity() {
                     val label = syncLabel(sync.online, sync.counts)
                     val scope = rememberCoroutineScope()
                     var sharing by remember { mutableStateOf(false) }
+                    // Tells Android when the real screen (not "Loading…") is up, so
+                    // startup can be measured to that point ("Fully drawn" in logcat).
+                    ReportDrawnWhen { !state.loading }
                     LaunchedEffect(state.snackbar) {
                         state.snackbar?.let {
                             vm.snackbarShown()
@@ -66,7 +70,7 @@ class MainActivity : ComponentActivity() {
                     }
                     when {
                         state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                            CircularProgressIndicator()
+                            Text("Loading…")
                         }
                         screen == Screen.SYNC -> SyncScreen(
                             state = sync,

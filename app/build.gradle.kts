@@ -25,6 +25,21 @@ android {
         buildConfigField("String", "SYNC_BASE_URL", "\"$syncUrl\"")
     }
 
+    buildTypes {
+        // A release build that can be installed next to nothing else and
+        // profiled: same code as release, signed with the debug key, and
+        // marked profileable in src/benchmark/AndroidManifest.xml.
+        // Measure speed with this, never with debug (see README, Performance).
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
+    }
+    // On-device tests run against debug unless -PtestBuildType=benchmark,
+    // which is how the long sample list is loaded into a benchmark build.
+    testBuildType = (project.findProperty("testBuildType") as String?) ?: "debug"
+
     buildFeatures {
         compose = true
         buildConfig = true

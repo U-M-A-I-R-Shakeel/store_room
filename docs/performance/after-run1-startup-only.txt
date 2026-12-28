@@ -1,0 +1,14 @@
+Device: 480x854 @ 240dpi, 1971 MB RAM, 2 cores, API 36
+Build:  versionName=0.2.0, debuggable: 0
+Compiled as: verify
+  run 1: first frame 922 ms, fully drawn 1380 ms
+  run 2: first frame 978 ms, fully drawn 1490 ms
+  run 3: first frame 737 ms, fully drawn 1104 ms
+  run 4: first frame 869 ms, fully drawn 1453 ms
+  run 5: first frame 786 ms, fully drawn 1243 ms
+  run 6: first frame 869 ms, fully drawn 1304 ms
+  run 7: first frame 735 ms, fully drawn 1174 ms
+  run 8: first frame 780 ms, fully drawn 1229 ms
+  run 9: first frame 762 ms, fully drawn 1235 ms
+  run 10: first frame 767 ms, fully drawn 1196 ms
+Startup (median of 10): first frame 783 ms, fully drawn 1239 ms

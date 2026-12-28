@@ -151,6 +151,92 @@ To try it by hand with a long list:
 
 On a 480×854, 2 GB emulator, flinging through all 2,000 rows of a release build had 3% janky frames (median frame 17 ms), measured with `adb shell dumpsys gfxinfo com.umair.storeroom`. Debug builds are much slower, so measure scrolling with a release build.
 
+## Performance
+
+Measured on a low-end emulator profile: how long the app takes to start, and how smoothly the item list scrolls, before and after one fix.
+
+### Result
+
+The fairest comparison installed the two builds one straight after the other on the same emulator (`tools/compare_builds.sh`), 4 runs each:
+
+| Measure (median of 4 runs) | Before | After | Change |
+|---|---|---|---|
+| Startup, first frame | 868 ms | 789 ms | −79 ms (−9%) |
+| Startup, item list on screen ("fully drawn") | 1382 ms | 1248 ms | −134 ms (−10%) |
+| Scrolling the 2,000-item list: janky frames | 3.5% | 4.5% | no real change |
+| Scrolling: median / 90th-percentile frame | 26 / 34 ms | 25 / 32 ms | no real change |
+
+**The fix:** while the database loads, the app shows the static text "Loading…" instead of an animated spinner (`CircularProgressIndicator`). It is a two-line change in `MainActivity.kt`.
+
+The fix doesn't touch scrolling, and scrolling didn't change.
+
+Separate runs of 10, measured at different times, varied much more, because the emulator slows down when the computer is busy:
+
+| Separate runs (median of 10) | Before | After |
+|---|---|---|
+| First frame | 1166, 1200 ms | 783, 861, 1050 ms |
+| Fully drawn | 1727, 1746 ms | 1239, 1334, 1583 ms |
+| Scrolling janky | 10.8%, 4.9% | 5.3%, 9.3% |
+
+These runs also show the after build faster, but the gap between them (about 150–500 ms) is partly drift. That's why the back-to-back result above is the one to quote. A second back-to-back round was stopped because the computer was overloaded (load average 28). The raw output of every run is in [`docs/performance/`](docs/performance/).
+
+### The low-end profile
+
+An Android emulator set up like a cheap phone:
+
+| | |
+|---|---|
+| System image | Android 16 (API 36), Google APIs, x86_64 |
+| Screen | 480×854 pixels, 240 dpi (about 320×569 dp) |
+| CPU | 2 cores |
+| RAM | 1 GB requested (`hw.ramSize = 1024`). This system image raises it to 2 GB, which is what the phone reports. |
+| App heap | 96 MB (`vm.heapSize`) |
+| Graphics | SwiftShader: the CPU draws the screen, as on a phone with a weak GPU |
+
+To make one, create any phone emulator in Android Studio's Device Manager, then set these lines in `~/.android/avd/<name>.avd/config.ini`:
+
+```
+hw.lcd.width = 480
+hw.lcd.height = 854
+hw.lcd.density = 240
+hw.ramSize = 1024
+hw.cpu.ncore = 2
+vm.heapSize = 96
+hw.gpu.mode = swiftshader_indirect
+```
+
+### How it was measured
+
+1. **A benchmark build**, never debug. Debug builds are several times slower. The `benchmark` build type is the release build signed with the debug key and marked profileable, so profiling tools can attach.
+   ```sh
+   ./gradlew -PtestBuildType=benchmark installBenchmark installBenchmarkAndroidTest
+   ```
+2. **A long list:** the 2,000-item sample data from `SeedLongList`. See [Testing the report on a small screen](#testing-the-report-on-a-small-screen), and use the benchmark command above in place of step 2's install command.
+3. On the emulator, `adb shell settings put global hide_error_dialogs 1`. A freshly booted emulator often shows "System UI isn't responding" over the app, which spoils the numbers.
+4. `tools/measure_performance.sh 10`. It pins the compile state to `verify`, which is what a freshly installed APK has (no ahead-of-time compiled code), so Android's background compilation can't change the numbers between runs. It then measures:
+   - **Startup:** it force-stops and starts the app 10 times. "First frame" is Android's `Displayed` time. "Fully drawn" is when the item list replaces the loading screen: the app reports it with `ReportDrawnWhen`, and Android logs it as `Fully drawn`.
+   - **Scrolling:** it flings the home list up 10 times and down 10 times, in 10 rounds, and reads `adb shell dumpsys gfxinfo`. A frame is "janky" when it misses its display deadline.
+
+The benchmark build doesn't allow plain HTTP, so it can't reach the mock server. Its 1,500 waiting counts stay queued, the same in both builds.
+
+### Finding the slowest part
+
+On the baseline, the screen sat on the spinner for about 560 ms after the first frame before the list appeared. A system trace of a cold start (`adb shell atrace --async_start -a com.umair.storeroom am wm view gfx dalvik sched`, then `atrace --async_stop`) showed:
+
+- **The CPU was the bottleneck.** Room's query threads, which load the list, used only about 50 ms of CPU, yet spent 669 ms *runnable*: ready to work but waiting for a free core. The main thread was in the same position.
+- **The spinner was what kept the cores busy.** An indeterminate spinner redraws every frame. During the wait, the app drew 13 frames, and the RenderThread spent 366 ms drawing them. That was the largest piece of CPU work the app chose to do while the data loaded. Each frame also costs the system compositor time.
+- `simpleperf record -a -g` confirmed that the database work itself was small.
+
+**Tried first and dropped:** opening the database on a background thread when the app starts, instead of on the first query. It shortened the wait between the first frame and the list by only about 30 ms (median), which is within the noise, so it wasn't kept.
+
+**After the fix,** the same trace showed 4 frames drawn while loading (137 ms of RenderThread), and the query threads waited 170 ms for a core instead of 669 ms.
+
+### Limits
+
+- **An emulator, not a real phone.** On a cheap phone the GPU draws the screen, so the spinner costs less than here. It still costs a frame's CPU work every 16 ms on a weak CPU. Real phone timings will differ, but the direction should hold.
+- **Noise.** The emulator's speed depends on what else the computer is doing, so single runs vary by several hundred ms. Compare builds back to back with `tools/compare_builds.sh before.apk after.apk`, rather than measuring them at different times.
+- **One back-to-back round.** The −10% comes from one round of 4 runs per build. More rounds on a quiet computer would give a firmer figure.
+
 ## Build and run
 
 You need JDK 17 and the Android SDK (compile SDK 36).
@@ -160,6 +246,9 @@ You need JDK 17 and the Android SDK (compile SDK 36).
 python3 -m unittest tools/test_mock_server.py   # the mock server's tests
 ./gradlew connectedDebugAndroidTest  # run the scanner tests on a connected phone or emulator
 ./gradlew installDebug               # install on a connected phone or emulator
+./gradlew installBenchmark           # a fast build to measure (see Performance)
+tools/measure_performance.sh 10      # startup and scrolling numbers on a connected device
+tools/compare_builds.sh a.apk b.apk  # compare two builds back to back
 ```
 
 Or open the folder in Android Studio and run the `app` configuration.
@@ -178,5 +267,6 @@ app/src/main/assets/        sample_items.csv (generated)
 app/schemas/                exported Room schema, one JSON file per version
 docs/adr/                   architecture decision records
 docs/sample-labels/         sample shelf labels for testing the scanner
-tools/                      sample data and label generators, mock sync server
+tools/                      sample data and label generators, mock sync server, performance script
+docs/performance/           raw output of the before and after measurements
 ```
