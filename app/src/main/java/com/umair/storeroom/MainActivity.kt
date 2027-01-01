@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
                     val sync by syncVm.state.collectAsStateWithLifecycle()
                     var screen by rememberSaveable { mutableStateOf(Screen.MAIN) }
                     val snackbar = remember { SnackbarHostState() }
-                    val label = syncLabel(sync.online, sync.counts)
+                    val label = syncLabel(sync.online, sync.counts, sync.syncEnabled)
                     val scope = rememberCoroutineScope()
                     var sharing by remember { mutableStateOf(false) }
                     // Tells Android when the real screen (not "Loading…") is up, so
@@ -124,6 +124,7 @@ class MainActivity : ComponentActivity() {
                             vm = vm,
                             snackbar = snackbar,
                             syncLabel = label,
+                            syncEnabled = sync.syncEnabled,
                             conflicts = sync.counts.conflicts,
                             onOpenSync = { screen = Screen.SYNC },
                             onOpenConflicts = { screen = Screen.CONFLICTS },

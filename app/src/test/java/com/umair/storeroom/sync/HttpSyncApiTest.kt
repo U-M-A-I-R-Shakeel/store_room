@@ -7,6 +7,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,5 +77,13 @@ class HttpSyncApiTest {
     fun `an unreachable server throws IOException`() = runTest {
         server.shutdown()
         api.send(line)
+    }
+
+    @Test
+    fun `a reply that can't be read is a server error, retried later, not a crash`() = runTest {
+        reply(200, """{"server_expected_quantity":"lots"}""")
+        assertEquals(SendResult.ServerError(200, "the server's reply could not be read"), api.send(line))
+        reply(200, "<html>captive portal</html>")
+        assertTrue(api.send(line) is SendResult.Rejected)
     }
 }

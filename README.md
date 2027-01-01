@@ -1,6 +1,8 @@
 # Bright Future School: Store Room
 
-An Android app for counting stock in the Bright Future School store room. It works fully offline and keeps all of its data in a local database on the phone, then sends the counts to a server (a local mock for now) when the network is up.
+An Android app for counting stock in the Bright Future School store room. It works fully offline and keeps all of its data in a local database on the phone, and can send the counts to a server when the network is up. Debug builds use a local mock server. The 1.0.0 release has sync off, because there is no real server yet.
+
+**Version 1.0.0:** [download the signed APK and the demo video](https://github.com/U-M-A-I-R-Shakeel/store_room/releases/tag/v1.0.0). To install and look after it, see the [handover document](docs/HANDOVER.md).
 
 > **All data in this repository is generated sample data.** The items, codes, and quantities were made up by [`tools/generate_sample_items.py`](tools/generate_sample_items.py). None of them describe the real store room. No real people or school records are used: the staff names in the tests ("Mrs Khan", "Mr Ali") are invented.
 
@@ -26,7 +28,42 @@ An Android app for counting stock in the Bright Future School store room. It wor
   - **Share CSV** saves the report as a CSV file and opens Android's share sheet (email, WhatsApp, Drive, Bluetooth and so on). See [The CSV file](#the-csv-file).
 - **Tests**: Robolectric tests for the schema and migration, input checks, the count screen, sync (queue, retries, conflicts), the HTTP client, and the report (numbers, CSV, sharing, and a 2,000-item list on a 320 dp wide screen). On-device tests check the scanner. Python tests cover the mock server.
 
+The pre-release [security and quality review](docs/security-review.md) covers permissions, stored data, network calls and error paths.
+
 Decisions are recorded in [ADR 0001](docs/adr/0001-local-first-schema.md) (local-first schema), [ADR 0002](docs/adr/0002-barcode-scanning.md) (barcode scanning with CameraX and ML Kit), [ADR 0003](docs/adr/0003-sync-queue-and-conflicts.md) (sync queue and the conflict rule) and [ADR 0004](docs/adr/0004-count-report.md) (the count report and CSV export).
+
+## Download and demo
+
+- **APK:** [`store-room-1.0.0.apk`](https://github.com/U-M-A-I-R-Shakeel/store_room/releases/download/v1.0.0/store-room-1.0.0.apk), for Android 7.0 or newer, with its [SHA-256 checksum](https://github.com/U-M-A-I-R-Shakeel/store_room/releases/download/v1.0.0/store-room-1.0.0.apk.sha256). It is signed with the school's release key, whose certificate SHA-256 is `39:A9:46:F7:…:1B:97:F5` (full value in the handover document).
+- **Demo:** [`store-room-1.0.0-demo.mp4`](https://github.com/U-M-A-I-R-Shakeel/store_room/releases/download/v1.0.0/store-room-1.0.0-demo.mp4), 2 min 42 s with no sound, recorded on an emulator running the release APK. Chapters (approximate times):
+
+  | Time | What it shows |
+  |---|---|
+  | 0:00 | The app opens and the 60 sample items load |
+  | 0:11 | Sync is off in this build: counts stay on the phone |
+  | 0:22 | Starting a count |
+  | 0:37 | Saving before choosing an item gives a message, not a crash |
+  | 0:43 | The camera permission is asked for only when scanning. The emulator's camera can't see a label, so the item is picked from the list instead |
+  | 1:03 | Picking an item; an empty quantity is refused |
+  | 1:21 | Saving a count |
+  | 1:32 | Force-closing the app: the count is still there after reopening |
+  | 1:44 | The report, the Short filter, and Share CSV |
+  | 2:14 | Finishing the count; it stays under Count reports |
+
+## Release build
+
+Release builds are signed, shrunk with R8, and talk only to an HTTPS sync server, or to none.
+
+```sh
+tools/create_signing_key.sh        # once: makes the key outside the repo, and keystore.properties
+tools/build_release.sh             # tests, build, signature check -> dist/store-room-<version>.apk + .sha256
+SYNC_URL=https://server.example tools/build_release.sh   # the same, with a sync server
+```
+
+- **Without `SYNC_URL`, sync is off.** That is how version 1.0.0 is built, because there is no real server yet. The app says **Sync off**, lines say **Saved on this phone**, and counts leave the phone as CSV reports. They stay queued, so a later build with a server sends them.
+- A release with an `http://` server address is refused. Plain HTTP works only in debug builds, for the mock server.
+- The signing key and `keystore.properties` never go into git (see `.gitignore`). Every update must be signed with the same key, or phones won't install it over the old version. How to back the key up and hand it over is in [docs/HANDOVER.md](docs/HANDOVER.md#the-signing-key-keep-it-safe).
+- Before a new release, raise `versionCode` and `versionName` in `app/build.gradle.kts`.
 
 ## Camera permission
 
@@ -247,6 +284,7 @@ python3 -m unittest tools/test_mock_server.py   # the mock server's tests
 ./gradlew connectedDebugAndroidTest  # run the scanner tests on a connected phone or emulator
 ./gradlew installDebug               # install on a connected phone or emulator
 ./gradlew installBenchmark           # a fast build to measure (see Performance)
+tools/build_release.sh               # the signed release APK (see Release build)
 tools/measure_performance.sh 10      # startup and scrolling numbers on a connected device
 tools/compare_builds.sh a.apk b.apk  # compare two builds back to back
 ```
@@ -267,6 +305,8 @@ app/src/main/assets/        sample_items.csv (generated)
 app/schemas/                exported Room schema, one JSON file per version
 docs/adr/                   architecture decision records
 docs/sample-labels/         sample shelf labels for testing the scanner
-tools/                      sample data and label generators, mock sync server, performance script
+tools/                      sample data and label generators, mock sync server, performance and release scripts
 docs/performance/           raw output of the before and after measurements
+docs/HANDOVER.md            installing, backing up and updating the app, for the school's IT helper
+docs/security-review.md     the pre-release security and quality review
 ```

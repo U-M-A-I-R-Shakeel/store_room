@@ -11,6 +11,8 @@ import com.umair.storeroom.sync.SyncScheduler
 class StoreRoomApp : Application() {
     val database: StoreRoomDatabase by lazy { StoreRoomDatabase.open(this) }
     val syncEngine: SyncEngine by lazy { SyncEngine(database, HttpSyncApi(BuildConfig.SYNC_BASE_URL)) }
-    val syncScheduler: SyncScheduler by lazy { SyncScheduler(this) }
+    /** False in a release build made without a server (see README, Release build). */
+    val syncEnabled: Boolean get() = BuildConfig.SYNC_BASE_URL.isNotBlank()
+    val syncScheduler: SyncScheduler by lazy { SyncScheduler(this, syncEnabled) }
     val network: NetworkStatus by lazy { NetworkStatus(this) }
 }

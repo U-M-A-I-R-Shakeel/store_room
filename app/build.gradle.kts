@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -6,6 +7,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
+
+// -PsyncUrl=... : the sync server address (see defaultConfig and release below).
+val syncUrl = project.findProperty("syncUrl") as String?
 
 android {
     namespace = "com.umair.storeroom"
@@ -15,25 +19,56 @@ android {
         applicationId = "com.umair.storeroom"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.2.0"
+        versionCode = 6
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Where the app sends count lines. 10.0.2.2 is the computer running the
-        // emulator; for a phone, build with -PsyncUrl=http://<computer's IP>:8080
-        val syncUrl = (project.findProperty("syncUrl") as String?) ?: "http://10.0.2.2:8080"
-        buildConfigField("String", "SYNC_BASE_URL", "\"$syncUrl\"")
+        // Where debug builds send count lines: the mock server on the computer
+        // running the emulator (10.0.2.2). For a phone on the same Wi-Fi, build
+        // with -PsyncUrl=http://<computer's IP>:8080
+        buildConfigField("String", "SYNC_BASE_URL", "\"${syncUrl ?: "http://10.0.2.2:8080"}\"")
+    }
+
+    // The release signing key lives outside the repository. keystore.properties
+    // (see keystore.properties.example and docs/HANDOVER.md) says where it is.
+    // Without it, release builds are left unsigned and tools/build_release.sh stops.
+    val keystoreFile = rootProject.file(
+        System.getenv("STOREROOM_KEYSTORE_PROPERTIES") ?: "keystore.properties",
+    )
+    if (keystoreFile.exists()) {
+        val keys = Properties().apply { keystoreFile.inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = rootProject.file(keys.getProperty("storeFile"))
+            storePassword = keys.getProperty("storePassword")
+            keyAlias = keys.getProperty("keyAlias")
+            keyPassword = keys.getProperty("keyPassword")
+        }
     }
 
     buildTypes {
-        // A release build that can be installed next to nothing else and
-        // profiled: same code as release, signed with the debug key, and
-        // marked profileable in src/benchmark/AndroidManifest.xml.
-        // Measure speed with this, never with debug (see README, Performance).
+        getByName("release") {
+            // R8 removes unused code and resources: a smaller APK that is
+            // harder to pick apart. Libraries ship their own keep rules.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+            // Release builds only talk to an HTTPS server, and only when one is
+            // given with -PsyncUrl=https://... Without one, sync is off: counts
+            // stay on the phone and leave it as CSV reports. See docs/HANDOVER.md.
+            buildConfigField("String", "SYNC_BASE_URL", "\"${syncUrl.orEmpty()}\"")
+        }
+        // A release build that can be profiled: signed with the debug key and
+        // marked profileable in src/benchmark/AndroidManifest.xml. It keeps the
+        // setup the README's Performance numbers were measured with (no R8, the
+        // emulator's mock server address). Never measure speed with debug.
         create("benchmark") {
             initWith(getByName("release"))
+            isMinifyEnabled = false
+            isShrinkResources = false
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
+            buildConfigField("String", "SYNC_BASE_URL", "\"${syncUrl ?: "http://10.0.2.2:8080"}\"")
         }
     }
     // On-device tests run against debug unless -PtestBuildType=benchmark,
@@ -107,4 +142,15 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.zxing.core)
+}
+
+// Checked only when a release is built, so debug builds can still use the
+// plain-HTTP mock server with -PsyncUrl=http://...
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        val url = syncUrl.orEmpty()
+        require(url.isEmpty() || url.startsWith("https://")) {
+            "Release builds need an https:// sync server, or none (got -PsyncUrl=$url)"
+        }
+    }
 }

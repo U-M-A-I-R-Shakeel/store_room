@@ -32,7 +32,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 if (inputData.getBoolean(KEY_MANUAL, false)) {
                     // "Sync now" tried without waiting for a network and failed:
                     // hand over to the normal run, which waits for one.
-                    SyncScheduler(applicationContext).requestSync()
+                    app.syncScheduler.requestSync()
                     Result.success()
                 } else {
                     Result.retry()
@@ -50,7 +50,14 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
  * network and retry with exponential backoff (15 s, 30 s, 1 min, …) while the
  * server can't be reached or answers with an error.
  */
-class SyncScheduler(private val context: Context) {
+class SyncScheduler(
+    private val context: Context,
+    /**
+     * False when the build has no server. Counts then stay queued on the
+     * phone (a later build with a server sends them) and nothing is scheduled.
+     */
+    private val enabled: Boolean = true,
+) {
     private val workManager get() = WorkManager.getInstance(context)
 
     /** After a count is saved, a decision is made, or the app starts. */
@@ -64,6 +71,7 @@ class SyncScheduler(private val context: Context) {
         .distinctUntilChanged()
 
     private fun enqueue(policy: ExistingWorkPolicy, manual: Boolean) {
+        if (!enabled) return
         val request = OneTimeWorkRequestBuilder<SyncWorker>()
             .setConstraints(
                 Constraints.Builder()

@@ -14,6 +14,9 @@
     <application
         android:name=".StoreRoomApp"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher"
         android:label="Store Room"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">

@@ -76,11 +76,14 @@ class HttpSyncApi(private val baseUrl: String, private val timeoutMs: Int = 10_0
             } catch (e: JSONException) {
                 JSONObject()
             }
+            // A quantity that isn't a whole number means a broken or wrong
+            // server: log it and retry later rather than crash the sync run.
+            val expected = json.opt("server_expected_quantity")?.let { it as? Int }
             when {
-                status in 200..299 && json.has("server_expected_quantity") ->
-                    SendResult.Accepted(json.getInt("server_expected_quantity"))
-                status == 409 && json.has("server_expected_quantity") ->
-                    SendResult.Conflict(json.getInt("server_expected_quantity"))
+                status in 200..299 && expected != null -> SendResult.Accepted(expected)
+                status == 409 && expected != null -> SendResult.Conflict(expected)
+                json.has("server_expected_quantity") && status < 500 ->
+                    SendResult.ServerError(status, "the server's reply could not be read")
                 status >= 500 -> SendResult.ServerError(status, json.optString("error", "server error"))
                 else -> SendResult.Rejected(status, json.optString("error", "unexpected reply"))
             }

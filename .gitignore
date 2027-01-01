@@ -7,3 +7,9 @@ local.properties
 .DS_Store
 captures/
 __pycache__/
+
+# Release signing: never commit the key or its passwords
+keystore.properties
+*.jks
+*.keystore
+dist/

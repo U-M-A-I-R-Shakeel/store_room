@@ -26,7 +26,10 @@ data class SyncUiState(
     val conflicts: List<SyncConflict> = emptyList(),
     val log: List<SyncLogEntry> = emptyList(),
     val serverUrl: String = "",
-)
+) {
+    /** False when this build has no sync server. */
+    val syncEnabled: Boolean get() = serverUrl.isNotBlank()
+}
 
 class SyncViewModel(
     db: StoreRoomDatabase,

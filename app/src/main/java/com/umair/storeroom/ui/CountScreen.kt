@@ -61,6 +61,8 @@ fun CountScreen(
     vm: CountViewModel,
     snackbar: SnackbarHostState,
     syncLabel: String = "Sync",
+    /** False in a build without a sync server: lines say they are saved, not waiting. */
+    syncEnabled: Boolean = true,
     conflicts: Int = 0,
     onOpenSync: () -> Unit = {},
     onOpenConflicts: () -> Unit = {},
@@ -179,7 +181,7 @@ fun CountScreen(
                     Column(Modifier.weight(1f)) {
                         Text(line.name, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            listOf(line.code, syncStatusText(line.syncStatus)).filter { it.isNotEmpty() }
+                            listOf(line.code, syncStatusText(line.syncStatus, syncEnabled)).filter { it.isNotEmpty() }
                                 .joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

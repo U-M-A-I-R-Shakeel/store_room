@@ -37,12 +37,18 @@ import java.util.Date
 import java.util.Locale
 
 /** Short sync status for the top bar of the home and count screens. */
-fun syncLabel(online: Boolean, counts: SyncCounts): String = when {
+fun syncLabel(online: Boolean, counts: SyncCounts, enabled: Boolean = true): String = when {
+    !enabled -> "Sync off"
     counts.conflicts > 0 -> "Sync · ${counts.conflicts} to check"
     counts.pending > 0 && !online -> "Offline · ${counts.pending} waiting"
     counts.pending > 0 -> "Sync · ${counts.pending} waiting"
     !online -> "Offline"
     else -> "Sync"
+}
+
+fun syncStatusText(status: SyncStatus?, syncEnabled: Boolean = true): String = when {
+    !syncEnabled -> "Saved on this phone"
+    else -> syncStatusText(status)
 }
 
 fun syncStatusText(status: SyncStatus?): String = when (status) {
@@ -89,22 +95,34 @@ fun SyncScreen(state: SyncUiState, onBack: () -> Unit, onSyncNow: () -> Unit, on
             item {
                 Card(Modifier.fillMaxWidth().padding(16.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            if (state.online) "Online" else "Offline: counts are kept and sent when the network is back.",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
+                        if (!state.syncEnabled) {
+                            Text("Sync is off in this version", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "No server is set up, so counts are kept on this phone. " +
+                                    "To send them, open Count reports and tap Share CSV.",
+                            )
+                        } else {
+                            Text(
+                                if (state.online) "Online" else "Offline: counts are kept and sent when the network is back.",
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
                         Text("Waiting to sync: ${state.counts.pending}")
                         Text("Need a decision: ${state.counts.conflicts}")
                         Text("Synced: ${state.counts.synced}")
                         if (state.counts.failed > 0) Text("Not accepted by the server: ${state.counts.failed}")
-                        Text(
-                            "Server: ${state.serverUrl}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        if (state.syncEnabled) {
+                            Text(
+                                "Server: ${state.serverUrl}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Button(onClick = onSyncNow, enabled = !state.running) {
-                                Text(if (state.running) "Syncing…" else "Sync now")
+                            if (state.syncEnabled) {
+                                Button(onClick = onSyncNow, enabled = !state.running) {
+                                    Text(if (state.running) "Syncing…" else "Sync now")
+                                }
                             }
                             if (state.counts.conflicts > 0) {
                                 OutlinedButton(onClick = onOpenConflicts) { Text("Review conflicts") }
